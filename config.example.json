@@ -1,0 +1,13 @@
+{
+  "server": "https://cloud.example.com",
+  "apps": [
+    { "id": "files", "title": "Files" },
+    { "id": "mail", "title": "Mail" },
+    { "id": "calendar", "title": "Calendar" },
+    { "id": "deck", "title": "Deck" },
+    { "id": "spreed", "title": "Talk" },
+    { "id": "notes", "title": "Notes" }
+  ],
+  "startApp": "files",
+  "stayInAppHosts": ["sso.example.com"]
+}

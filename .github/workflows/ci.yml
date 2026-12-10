@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: lint, test, build app
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: toolchain
+        run: swift --version
+      - name: lint (swift format, strict)
+        run: swift format lint --strict --recursive Sources Tests Package.swift
+      - name: unit tests (config and routing)
+        run: scripts/test.sh
+      - name: build and ad-hoc sign the app bundle
+        run: scripts/build-app.sh
+      - name: bundle checks
+        run: |
+          app="build/Nextcloud Holder.app"
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --verify --strict --verbose=2 "$app"
+          file "$app/Contents/MacOS/NextcloudHolder"
+      - name: no house names in the tree
+        run: |
+          # The repo stays generic: server names live only in each user's local config file.
+          if git grep -nIiE 'lan\.[a-z0-9-]+\.(de|com|net|org)|192\.168\.' -- . ':!.github/workflows/ci.yml'; then
+            echo "::error::found a host name or private address; keep them in the local config only"
+            exit 1
+          fi
