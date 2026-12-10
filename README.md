@@ -14,7 +14,7 @@ holder brings that app's panel to the front instead of loading it in the current
 
 | Piece | Behaviour |
 |---|---|
-| Panels | One `WKWebView` per configured app, all in one window. The front panel is the top view; the others stay in the window under it, so WebKit never pauses them. |
+| Panels | One `WKWebView` per app (the configured ones plus every app in Nextcloud's app menu), all in one window. The front panel is the top view; the others stay in the window under it, so WebKit never pauses them. |
 | Routing | A link click to `/apps/<id>/` of another configured app switches panels. A link to the app's root only shows the panel; a deep link (path, query or fragment) loads in that panel. Script that moves a settled page to another configured app (setting `location`) switches panels the same way, but never sends a URL to the browser. Redirects inside a load, form posts, reloads and back or forward are never re-routed, so login flows work. |
 | Session | All panels share the persistent WebKit data store: one login, kept across restarts. |
 | Login | The normal Nextcloud login page, including any SSO redirect (OIDC, SAML). Hosts listed in `stayInAppHosts` stay in the app when a link points at them. |
@@ -38,6 +38,7 @@ the server address. `HOLDER_CONFIG=/path/to/config.json` overrides the location.
 | `apps` | The panels, in menu order. `id` is the Nextcloud app id (the `<id>` in `/apps/<id>/`; Talk is `spreed`); `title` is optional. |
 | `startApp` | The panel shown at launch; defaults to the first app. |
 | `stayInAppHosts` | Extra hosts that stay inside the holder on a link click, for example your identity provider. |
+| `menuApps` | Default `true`: every app in Nextcloud's own app menu also gets a kept-alive panel. The list is read from the navigation API (`/ocs/v2.php/core/navigation/apps`) once per launch after login, and those apps appear in the Go menu after the configured ones. Set `false` to keep panels to the `apps` list. |
 
 ## Build
 

@@ -23,13 +23,22 @@ public struct HolderConfig: Codable, Equatable, Sendable {
     public var startApp: String?
     /// Hosts other than the server that stay inside the holder when a link is clicked, such as the identity provider.
     public var stayInAppHosts: [String]?
+    /// Give every app in Nextcloud's own app menu a kept-alive panel too, not only the apps listed here.
+    /// Read from the server's navigation API after login. Defaults to true.
+    public var menuApps: Bool?
 
-    public init(server: URL, apps: [AppEntry], startApp: String? = nil, stayInAppHosts: [String]? = nil) {
+    public init(
+        server: URL, apps: [AppEntry], startApp: String? = nil, stayInAppHosts: [String]? = nil,
+        menuApps: Bool? = nil
+    ) {
         self.server = server
         self.apps = apps
         self.startApp = startApp
         self.stayInAppHosts = stayInAppHosts
+        self.menuApps = menuApps
     }
+
+    public var usesMenuApps: Bool { menuApps ?? true }
 
     public static let defaultApps: [AppEntry] = [
         AppEntry(id: "files", title: "Files"),

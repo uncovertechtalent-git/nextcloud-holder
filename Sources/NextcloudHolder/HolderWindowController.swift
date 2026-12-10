@@ -10,7 +10,13 @@ import WebKit
 @MainActor
 final class HolderWindowController: NSWindowController, NSWindowDelegate {
     let config: HolderConfig
-    let router: Router
+    private(set) var router: Router
+    /// Called when the menu apps arrive, so the Go menu can list them.
+    var onMenuAppsChanged: (() -> Void)?
+    private var menuAppsState: MenuAppsState = .notLoaded
+    private var menuAppsAttempts = 0
+
+    private enum MenuAppsState { case notLoaded, loading, loaded }
     private(set) var panels: [String: Panel] = [:]
     private(set) var currentApp: String?
     private let container = NSView()
@@ -82,8 +88,43 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
 
     func updateTitle() {
         guard let id = currentApp else { return }
-        window?.title = config.entry(for: id)?.displayTitle ?? id
+        window?.title = router.title(for: id)
         window?.subtitle = panels[id]?.webView.title ?? ""
+    }
+
+    /// Reads Nextcloud's app menu once per launch, from a panel that shows a logged-in app page.
+    /// An empty or failed answer is retried on later page loads, at most three attempts in all.
+    func loadMenuAppsIfNeeded(from panel: Panel) {
+        guard config.usesMenuApps, menuAppsState == .notLoaded, menuAppsAttempts < 3,
+            let url = panel.webView.url, router.appID(of: url) != nil
+        else { return }
+        menuAppsState = .loading
+        menuAppsAttempts += 1
+        let endpoint = router.serverURL("ocs/v2.php/core/navigation/apps", query: "format=json").absoluteString
+        let js = """
+            const r = await fetch(endpoint, { headers: { 'OCS-APIRequest': 'true', 'Accept': 'application/json' },
+                                              credentials: 'same-origin' });
+            if (!r.ok) { return ''; }
+            return await r.text();
+            """
+        // WebKit passes each argument to the async function body as a local variable (`endpoint`).
+        panel.webView.callAsyncJavaScript(js, arguments: ["endpoint": endpoint], in: nil, in: .page) {
+            [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let text = (try? result.get()) as? String ?? ""
+                let apps = self.router.parseNavigation(Data(text.utf8))
+                guard !apps.isEmpty else {
+                    self.menuAppsState = .notLoaded
+                    return
+                }
+                self.router.menuApps = apps
+                self.menuAppsState = .loaded
+                log.notice("menu apps loaded: \(apps.count, privacy: .public)")
+                self.onMenuAppsChanged?()
+                self.updateTitle()
+            }
+        }
     }
 
     func reloadPanelsOnLoginPage(except id: String) {
