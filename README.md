@@ -21,6 +21,7 @@ holder brings that app's panel to the front instead of loading it in the current
 | Outside links | Links to any other host open in the default browser; `mailto:` and other schemes go to the system. |
 | Downloads | Saved to `~/Downloads`, with ` 2`, ` 3` added when a name is taken. |
 | Talk | Camera and microphone prompts are shown only for the configured server; every other origin is denied. |
+| Toolbar | Back, Forward and Reload for the panel in front. |
 | Keys | Cmd+1 to Cmd+9 switch apps in config order; Cmd+R reload; Cmd+[ and Cmd+] back and forward; Cmd+= / Cmd+- / Cmd+0 zoom. Closing the window hides it; panels stay alive until Quit. |
 
 The routing and config rules live in `Sources/HolderCore` with no AppKit dependency, so a Windows or
