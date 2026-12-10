@@ -60,7 +60,7 @@ private func url(_ s: String) -> URL { URL(string: s)! }
             currentPageHost: nil) == .allow)
 }
 
-@Test func redirectsAndScriptNavigationAreNeverRouted() {
+@Test func redirectsAndReloadsAreNeverRouted() {
     #expect(
         router.decide(
             url: url("https://cloud.example.com/apps/mail/"), kind: .other, currentApp: "files", currentPageHost: nil)

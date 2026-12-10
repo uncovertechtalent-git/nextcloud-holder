@@ -105,7 +105,7 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
     }
 
     /// True between the start of a provisional navigation and its commit or failure.
-    private(set) var loadInFlight = false
+    private var loadInFlight = false
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         loadInFlight = true
