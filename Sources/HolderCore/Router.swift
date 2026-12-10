@@ -23,8 +23,24 @@ public struct Router: Sendable {
     public init(config: HolderConfig) { self.config = config }
 
     /// The URL a panel opens first: `<server>/apps/<id>/`.
+    /// Built from components: `URL.appending(path:)` doubles the trailing slash on macOS 15's Foundation.
     public func appURL(_ id: String) -> URL {
-        config.server.appending(path: "apps/\(id)/")
+        let base = config.server.path.split(separator: "/").joined(separator: "/")
+        var parts = URLComponents()
+        parts.scheme = config.server.scheme
+        parts.host = config.server.host
+        parts.port = config.server.port
+        parts.path = "/" + (base.isEmpty ? "" : base + "/") + "apps/\(id)/"
+        return parts.url ?? config.server
+    }
+
+    /// True when a web origin (host and port, as WebKit reports it) is the configured server.
+    public func isServerOrigin(host: String, port: Int) -> Bool {
+        guard host.lowercased() == config.server.host?.lowercased() else { return false }
+        // WebKit reports 0 for a scheme's default port.
+        let schemeDefault = config.server.scheme?.lowercased() == "http" ? 80 : 443
+        let effective = port == 0 ? schemeDefault : port
+        return effective == effectivePort(config.server)
     }
 
     /// True for the server's own login page (`/login` or `/index.php/login` under the base path).

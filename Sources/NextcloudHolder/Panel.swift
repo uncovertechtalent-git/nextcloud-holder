@@ -161,8 +161,7 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
         decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void
     ) {
         // Camera and microphone for Talk: only the configured server may ask.
-        let serverHost = controller.config.server.host?.lowercased()
-        decisionHandler(origin.host.lowercased() == serverHost ? .prompt : .deny)
+        decisionHandler(controller.router.isServerOrigin(host: origin.host, port: origin.port) ? .prompt : .deny)
     }
 
     func webView(

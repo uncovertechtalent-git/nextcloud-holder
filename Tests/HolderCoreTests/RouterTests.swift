@@ -104,6 +104,18 @@ private func url(_ s: String) -> URL { URL(string: s)! }
     #expect(slash.appURL("mail").absoluteString == "https://example.com/apps/mail/")
 }
 
+@Test func mediaOriginMustMatchHostAndPort() {
+    #expect(router.isServerOrigin(host: "cloud.example.com", port: 0))
+    #expect(router.isServerOrigin(host: "Cloud.Example.com", port: 443))
+    #expect(!router.isServerOrigin(host: "cloud.example.com", port: 8443))
+    #expect(!router.isServerOrigin(host: "evil.example.com", port: 0))
+    let custom = Router(config: HolderConfig(server: url("https://c.example.com:8443"), apps: [AppEntry(id: "mail")]))
+    #expect(custom.isServerOrigin(host: "c.example.com", port: 8443))
+    #expect(!custom.isServerOrigin(host: "c.example.com", port: 9999))
+    #expect(!custom.isServerOrigin(host: "c.example.com", port: 0))
+    #expect(custom.appURL("mail").absoluteString == "https://c.example.com:8443/apps/mail/")
+}
+
 @Test func configValidation() throws {
     let good = try HolderConfig.decode(Data(#"{"server":"https://c.example.com","apps":[{"id":"files"}]}"#.utf8))
     #expect(good.resolvedStartApp == "files")
