@@ -47,7 +47,9 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
             if !controller.suppressExternalOpens { NSWorkspace.shared.open(url) }
             return false
         case .switchToApp(let id, let load):
-            log.info("route \(self.appID, privacy: .public) -> \(id, privacy: .public)")
+            log.notice(
+                "route \(self.appID, privacy: .public) -> \(id, privacy: .public) load=\(load != nil, privacy: .public)"
+            )
             controller.show(appID: id, load: load)
             return false
         }
@@ -66,8 +68,21 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
             decisionHandler(.allow)
             return
         }
-        let kind: NavigationKind = navigationAction.navigationType == .linkActivated ? .linkClick : .other
-        decisionHandler(route(url, kind: kind) ? .allow : .cancel)
+        let kind: NavigationKind
+        switch navigationAction.navigationType {
+        case .linkActivated: kind = .linkClick
+        // `.other` with no load in flight is page script moving the page (a menu setting `location`);
+        // with a load in flight it is a server redirect, which must be left alone.
+        case .other where !loadInFlight: kind = .script
+        default: kind = .other
+        }
+        let allowed = route(url, kind: kind)
+        // Notice level is kept on disk, so a "my panel reloaded" report can be traced afterwards
+        // (`log show --predicate 'subsystem == "<this subsystem>"'`). App ids only, never full URLs.
+        log.notice(
+            "nav panel=\(self.appID, privacy: .public) type=\(navigationAction.navigationType.rawValue, privacy: .public) kind=\(String(describing: kind), privacy: .public) target=\(self.controller.router.appID(of: url) ?? "-", privacy: .public) allowed=\(allowed, privacy: .public)"
+        )
+        decisionHandler(allowed ? .allow : .cancel)
     }
 
     func webView(
@@ -89,7 +104,27 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
         decisionHandler(.allow)
     }
 
+    /// True between the start of a provisional navigation and its commit or failure.
+    private(set) var loadInFlight = false
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        loadInFlight = true
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        loadInFlight = false
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        loadInFlight = false
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loadInFlight = false
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loadInFlight = false
         finishedLoads += 1
         // A login can pass through the identity provider, so remember the login page until an app page loads.
         if isOnLoginPage {
