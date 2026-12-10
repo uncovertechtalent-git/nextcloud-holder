@@ -43,7 +43,8 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
             return true
         case .openExternally:
             log.info("open externally: \(url.absoluteString, privacy: .private)")
-            NSWorkspace.shared.open(url)
+            controller.externalOpens.append(url)
+            if !controller.suppressExternalOpens { NSWorkspace.shared.open(url) }
             return false
         case .switchToApp(let id, let load):
             log.info("route \(self.appID, privacy: .public) -> \(id, privacy: .public)")

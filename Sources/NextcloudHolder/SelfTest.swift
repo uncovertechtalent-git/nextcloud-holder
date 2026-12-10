@@ -30,6 +30,7 @@ final class SelfTest {
     }
 
     private func run() async -> Bool {
+        controller.suppressExternalOpens = true
         try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
         let ids = controller.config.apps.map(\.id)
         var planted: [String: [String: Any]] = [:]
@@ -102,6 +103,36 @@ final class SelfTest {
                 "loadsBefore": planted[id]?["loads"] ?? 0, "loadsAfter": panel.finishedLoads, "pass": ok,
             ])
             await snapshot(panel.webView, name: "2-\(id)")
+        }
+
+        // SSO hand-off: when a panel shows the login page with a single-sign-on button (user_oidc), click
+        // it and check the panel follows the redirect to the identity provider instead of the browser.
+        // Runs last because it navigates that panel away.
+        if let id = ids.last, let panel = controller.panels[id] {
+            controller.show(appID: id)
+            let before = controller.externalOpens.count
+            let clicked = await eval(
+                panel.webView,
+                """
+                (() => { const a = document.querySelector('a[href*="/apps/user_oidc/login"]');
+                  if (!a) { return 'none'; } a.click(); return a.href; })()
+                """)
+            if clicked == "none" {
+                checks.append(["check": "SSO hand-off", "skipped": "no user_oidc login link on the page"])
+            } else {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                await settle(id)
+                let landed = panel.webView.url
+                let leftServer = landed?.host?.lowercased() != controller.config.server.host?.lowercased()
+                let external = controller.externalOpens.count - before
+                let ok = leftServer && external == 0
+                allOK = allOK && ok
+                checks.append([
+                    "check": "SSO button in \(id) follows the redirect inside the panel, nothing sent to the browser",
+                    "clicked": clicked, "landedHost": landed?.host ?? "", "externalOpens": external,
+                    "stayInAppHosts": controller.config.stayInAppHosts ?? [], "pass": ok,
+                ])
+            }
         }
 
         report = [

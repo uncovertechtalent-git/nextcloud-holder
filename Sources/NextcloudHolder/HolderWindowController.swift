@@ -17,6 +17,10 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
     private let webConfiguration: WKWebViewConfiguration
     /// Popup web views that only exist to catch where a `window.open()` goes.
     var popupCatchers: Set<PopupCatcher> = []
+    /// URLs handed to the default browser, newest last (the self-test reads it).
+    var externalOpens: [URL] = []
+    /// The self-test sets this so a routing check never opens a real browser tab.
+    var suppressExternalOpens = false
 
     init(config: HolderConfig) {
         self.config = config
