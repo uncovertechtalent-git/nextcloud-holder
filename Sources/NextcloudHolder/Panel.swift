@@ -127,6 +127,7 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
         loadInFlight = false
         finishedLoads += 1
         controller.loadMenuAppsIfNeeded(from: self)
+        if controller.currentApp == appID { controller.refreshToolbar() }
         // A login can pass through the identity provider, so remember the login page until an app page loads.
         if isOnLoginPage {
             sawLoginPage = true

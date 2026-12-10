@@ -54,6 +54,7 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
         window.contentView = container
         super.init(window: window)
         window.delegate = self
+        installToolbar()
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -84,6 +85,7 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
             }, context: Unmanaged.passUnretained(front).toOpaque())
         window?.makeFirstResponder(front)
         updateTitle()
+        refreshToolbar()
     }
 
     func updateTitle() {
