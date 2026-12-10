@@ -71,6 +71,13 @@ pages, so keep the output directory local.
 - No unread badges or desktop notifications yet; no menu-bar mode yet.
 - macOS only for now.
 
+## Repository rules
+
+The ruleset for `main` is kept as code in [`.github/rulesets/main.json`](.github/rulesets/main.json):
+pull requests only, one approval after the last push, squash merges, linear history, and the CI job
+`lint, test, build app` green on the current head. Apply or update it with
+`gh api --method POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main.json`.
+
 ## License
 
 MIT
