@@ -60,7 +60,7 @@ private func url(_ s: String) -> URL { URL(string: s)! }
             currentPageHost: nil) == .allow)
 }
 
-@Test func redirectsAndScriptNavigationAreNeverRouted() {
+@Test func redirectsAndReloadsAreNeverRouted() {
     #expect(
         router.decide(
             url: url("https://cloud.example.com/apps/mail/"), kind: .other, currentApp: "files", currentPageHost: nil)
@@ -114,6 +114,33 @@ private func url(_ s: String) -> URL { URL(string: s)! }
     #expect(!custom.isServerOrigin(host: "c.example.com", port: 9999))
     #expect(!custom.isServerOrigin(host: "c.example.com", port: 0))
     #expect(custom.appURL("mail").absoluteString == "https://c.example.com:8443/apps/mail/")
+}
+
+@Test func scriptNavigationToAnotherAppSwitchesPanels() {
+    // A menu that sets location (instead of a plain link) must still bring the kept-alive panel forward.
+    #expect(
+        router.decide(
+            url: url("https://cloud.example.com/apps/deck/"), kind: .script, currentApp: "mail",
+            currentPageHost: "cloud.example.com") == .switchToApp(id: "deck", load: nil))
+    let deep = url("https://cloud.example.com/apps/deck/board/4/card/12")
+    #expect(
+        router.decide(url: deep, kind: .script, currentApp: "mail", currentPageHost: nil)
+            == .switchToApp(id: "deck", load: deep))
+}
+
+@Test func scriptNavigationNeverGoesToTheBrowser() {
+    #expect(
+        router.decide(
+            url: url("https://idp.example.org/authorize"), kind: .script, currentApp: "files",
+            currentPageHost: "cloud.example.com") == .allow)
+    #expect(
+        router.decide(
+            url: url("https://cloud.example.com/apps/user_oidc/login/1"), kind: .script, currentApp: "files",
+            currentPageHost: nil) == .allow)
+    #expect(
+        router.decide(
+            url: url("https://cloud.example.com/apps/files/?dir=/x"), kind: .script, currentApp: "files",
+            currentPageHost: nil) == .allow)
 }
 
 @Test func configValidation() throws {

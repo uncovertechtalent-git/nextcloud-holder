@@ -1,9 +1,14 @@
 import Foundation
 
-/// How a navigation started. Only link clicks are re-routed; redirects, form posts and script
-/// navigation stay where they are, so login flows through the identity provider are never broken.
+/// How a navigation started.
 public enum NavigationKind: Sendable {
+    /// The user clicked a link.
     case linkClick
+    /// Page script started a new top-level navigation from a settled page (no load in flight), for
+    /// example a menu that sets `location`. Re-routed to another app's panel, never to the browser.
+    case script
+    /// Anything else: redirects inside a load, form posts, reloads, back and forward. Never re-routed,
+    /// so login flows through the identity provider are never broken.
     case other
 }
 
@@ -99,7 +104,7 @@ public struct Router: Sendable {
             return kind == .linkClick ? .openExternally : .allow
         }
 
-        guard kind == .linkClick else { return .allow }
+        guard kind != .other else { return .allow }
 
         if isServer(url) {
             if let id = appID(of: url), id != currentApp, config.entry(for: id) != nil {
@@ -108,6 +113,8 @@ public struct Router: Sendable {
             return .allow
         }
 
+        // Script navigation to another host stays in the panel; only a user's click goes to the browser.
+        guard kind == .linkClick else { return .allow }
         let host = url.host?.lowercased() ?? ""
         if let current = currentPageHost?.lowercased(), current == host { return .allow }
         if (config.stayInAppHosts ?? []).contains(where: { $0.lowercased() == host }) { return .allow }

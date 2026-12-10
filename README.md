@@ -15,7 +15,7 @@ holder brings that app's panel to the front instead of loading it in the current
 | Piece | Behaviour |
 |---|---|
 | Panels | One `WKWebView` per configured app, all in one window. The front panel is the top view; the others stay in the window under it, so WebKit never pauses them. |
-| Routing | A link click to `/apps/<id>/` of another configured app switches panels. A link to the app's root only shows the panel; a deep link (path, query or fragment) loads in that panel. Redirects, form posts and script navigation are never re-routed, so login flows work. |
+| Routing | A link click to `/apps/<id>/` of another configured app switches panels. A link to the app's root only shows the panel; a deep link (path, query or fragment) loads in that panel. Script that moves a settled page to another configured app (setting `location`) switches panels the same way, but never sends a URL to the browser. Redirects inside a load, form posts, reloads and back or forward are never re-routed, so login flows work. |
 | Session | All panels share the persistent WebKit data store: one login, kept across restarts. |
 | Login | The normal Nextcloud login page, including any SSO redirect (OIDC, SAML). Hosts listed in `stayInAppHosts` stay in the app when a link points at them. |
 | Outside links | Links to any other host open in the default browser; `mailto:` and other schemes go to the system. |
@@ -64,6 +64,15 @@ panel shows a login page with a `user_oidc` single-sign-on button, it clicks tha
 panel follows the redirect to the identity provider with nothing sent to the browser. Results go to
 `selftest.json` plus one PNG per panel; exit code 0 means every check passed. The snapshots show your
 pages, so keep the output directory local.
+
+## Logs
+
+Every main-frame navigation decision is logged at notice level, which macOS keeps on disk. Each entry has
+the panel, the WebKit navigation type, the kind, the target app id and the result, never a URL:
+
+```bash
+/usr/bin/log show --last 30m --predicate 'subsystem == "io.github.uncovertechtalent-git.nextcloud-holder"'
+```
 
 ## Known limits
 

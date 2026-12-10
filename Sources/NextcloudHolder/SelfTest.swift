@@ -62,11 +62,18 @@ final class SelfTest {
             let second = ids[1]
             controller.show(appID: first)
             let target = controller.router.appURL(second).absoluteString
-            _ = await eval(
+            // Prefer the page's own menu entry (Nextcloud's app menu or the Side Menu) so the check
+            // covers whatever the menu really does; fall back to a plain link before login.
+            let clicked = await eval(
                 controller.panels[first]!.webView,
                 """
-                (() => { const a = document.createElement('a'); a.href = '\(target)';
-                  document.body.appendChild(a); a.click(); a.remove(); return 'clicked'; })()
+                (() => { const path = new URL('\(target)').pathname.replace(/\\/$/, '');
+                  const own = [...document.querySelectorAll('a[href]')].find(a => {
+                    const p = new URL(a.href, location.href).pathname.replace(/\\/$/, '').replace('/index.php', '');
+                    return p === path && a.getClientRects().length > 0; });
+                  if (own) { own.click(); return 'page menu: ' + own.outerHTML.slice(0, 160); }
+                  const a = document.createElement('a'); a.href = '\(target)';
+                  document.body.appendChild(a); a.click(); a.remove(); return 'synthetic link'; })()
                 """)
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             let routed = controller.currentApp == second
@@ -75,6 +82,28 @@ final class SelfTest {
             allOK = allOK && ok
             checks.append([
                 "check": "link click in \(first) to \(target) shows the \(second) panel; \(first) page untouched",
+                "clicked": clicked, "frontApp": controller.currentApp ?? "", "pass": ok,
+            ])
+        }
+
+        // Script routing: the page sets location to another app (how a JS menu navigates).
+        if ids.count >= 3 {
+            let first = ids[0]
+            let target = ids[2]
+            controller.show(appID: first)
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            let url = controller.router.appURL(target).absoluteString
+            _ = await eval(
+                controller.panels[first]!.webView,
+                "(() => { setTimeout(() => { window.location.assign('\(url)'); }, 0); return 'assigned'; })()")
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let routed = controller.currentApp == target
+            let firstStayed = await eval(controller.panels[first]!.webView, "window.__holderMarker || ''")
+            let ok = routed && firstStayed == (planted[first]?["marker"] as? String)
+            allOK = allOK && ok
+            checks.append([
+                "check":
+                    "script location.assign in \(first) to \(url) shows the \(target) panel; \(first) page untouched",
                 "frontApp": controller.currentApp ?? "", "pass": ok,
             ])
         }
