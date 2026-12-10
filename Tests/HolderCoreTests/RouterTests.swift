@@ -92,6 +92,18 @@ private func url(_ s: String) -> URL { URL(string: s)! }
             currentPageHost: "sso.example.org") == .allow)
 }
 
+@Test func loginPageIsOnlyTheServerLogin() {
+    #expect(router.isLoginPage(url("https://cloud.example.com/login?redirect_url=/apps/files/")))
+    #expect(router.isLoginPage(url("https://cloud.example.com/index.php/login")))
+    #expect(!router.isLoginPage(url("https://cloud.example.com/apps/other/login")))
+    #expect(!router.isLoginPage(url("https://idp.example.com/login")))
+    let sub = Router(config: HolderConfig(server: url("https://example.com/nextcloud"), apps: [AppEntry(id: "mail")]))
+    #expect(sub.isLoginPage(url("https://example.com/nextcloud/login")))
+    #expect(sub.appURL("mail").absoluteString == "https://example.com/nextcloud/apps/mail/")
+    let slash = Router(config: HolderConfig(server: url("https://example.com/"), apps: [AppEntry(id: "mail")]))
+    #expect(slash.appURL("mail").absoluteString == "https://example.com/apps/mail/")
+}
+
 @Test func configValidation() throws {
     let good = try HolderConfig.decode(Data(#"{"server":"https://c.example.com","apps":[{"id":"files"}]}"#.utf8))
     #expect(good.resolvedStartApp == "files")

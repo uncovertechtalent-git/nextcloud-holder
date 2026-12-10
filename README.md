@@ -59,7 +59,9 @@ HOLDER_SELFTEST_OUT=/tmp/holder-selftest "$HOME/Applications/Nextcloud Holder.ap
 
 The app opens every configured panel, plants a random marker in each page's JavaScript memory, clicks a
 link from the first app to the second (routing check), switches through all panels again and reads the
-markers back. A marker survives only if the panel was neither reloaded nor recreated. Results go to
+markers back. A marker survives only if the panel was neither reloaded nor recreated. When the last
+panel shows a login page with a `user_oidc` single-sign-on button, it clicks that too and checks the
+panel follows the redirect to the identity provider with nothing sent to the browser. Results go to
 `selftest.json` plus one PNG per panel; exit code 0 means every check passed. The snapshots show your
 pages, so keep the output directory local.
 

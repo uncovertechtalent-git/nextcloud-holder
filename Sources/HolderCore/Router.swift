@@ -24,9 +24,12 @@ public struct Router: Sendable {
 
     /// The URL a panel opens first: `<server>/apps/<id>/`.
     public func appURL(_ id: String) -> URL {
-        var base = config.server.absoluteString
-        if !base.hasSuffix("/") { base += "/" }
-        return URL(string: base + "apps/\(id)/")!
+        config.server.appending(path: "apps/\(id)/")
+    }
+
+    /// True for the server's own login page (`/login` or `/index.php/login` under the base path).
+    public func isLoginPage(_ url: URL) -> Bool {
+        isServer(url) && relativeComponents(url) == ["login"]
     }
 
     func isServer(_ url: URL) -> Bool {

@@ -103,13 +103,8 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 
     private var sawLoginPage = false
 
-    /// True on the server's own login page (`/login`, `/index.php/login`).
-    var isOnLoginPage: Bool {
-        guard let url = webView.url, controller.router.appID(of: url) == nil,
-            url.host?.lowercased() == controller.config.server.host?.lowercased()
-        else { return false }
-        return url.path.hasSuffix("/login")
-    }
+    /// True on the server's own login page.
+    var isOnLoginPage: Bool { webView.url.map(controller.router.isLoginPage) ?? false }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         log.error("web content process ended in panel \(self.appID, privacy: .public); reloading")
@@ -238,6 +233,11 @@ final class PopupCatcher: NSObject, WKNavigationDelegate {
         self.controller = controller
         super.init()
         webView.navigationDelegate = self
+        // A window.open() that never navigates would otherwise keep its web view forever.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self else { return }
+            self.controller?.popupCatchers.remove(self)
+        }
     }
 
     func webView(
