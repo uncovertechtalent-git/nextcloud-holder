@@ -14,6 +14,7 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
     /// Called when the menu apps arrive, so the Go menu can list them.
     var onMenuAppsChanged: (() -> Void)?
     private var menuAppsState: MenuAppsState = .notLoaded
+    private var menuAppsAttempts = 0
 
     private enum MenuAppsState { case notLoaded, loading, loaded }
     private(set) var panels: [String: Panel] = [:]
@@ -92,11 +93,13 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Reads Nextcloud's app menu once per launch, from a panel that shows a logged-in app page.
+    /// An empty or failed answer is retried on later page loads, at most three attempts in all.
     func loadMenuAppsIfNeeded(from panel: Panel) {
-        guard config.usesMenuApps, menuAppsState == .notLoaded,
+        guard config.usesMenuApps, menuAppsState == .notLoaded, menuAppsAttempts < 3,
             let url = panel.webView.url, router.appID(of: url) != nil
         else { return }
         menuAppsState = .loading
+        menuAppsAttempts += 1
         let endpoint = router.serverURL("ocs/v2.php/core/navigation/apps", query: "format=json").absoluteString
         let js = """
             const r = await fetch(endpoint, { headers: { 'OCS-APIRequest': 'true', 'Accept': 'application/json' },
@@ -104,6 +107,7 @@ final class HolderWindowController: NSWindowController, NSWindowDelegate {
             if (!r.ok) { return ''; }
             return await r.text();
             """
+        // WebKit passes each argument to the async function body as a local variable (`endpoint`).
         panel.webView.callAsyncJavaScript(js, arguments: ["endpoint": endpoint], in: nil, in: .page) {
             [weak self] result in
             MainActor.assumeIsolated {

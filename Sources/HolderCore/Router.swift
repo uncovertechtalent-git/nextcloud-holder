@@ -57,7 +57,6 @@ public struct Router: Sendable {
     }
 
     /// The URL a panel opens first: `<server>/apps/<id>/`.
-    /// The URL a panel opens first: `<server>/apps/<id>/`.
     public func appURL(_ id: String) -> URL { serverURL("apps/\(id)/") }
 
     /// A path under the server's base path. Built from components: `URL.appending(path:)` doubles the
