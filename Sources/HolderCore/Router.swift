@@ -24,18 +24,52 @@ public enum RouteDecision: Equatable, Sendable {
 
 public struct Router: Sendable {
     public let config: HolderConfig
+    /// Apps from Nextcloud's own app menu (id to display name), filled after login when `menuApps` is on.
+    public var menuApps: [(id: String, name: String)] = []
 
     public init(config: HolderConfig) { self.config = config }
 
+    /// True when the app gets its own kept-alive panel.
+    public func hasPanel(_ id: String) -> Bool {
+        config.entry(for: id) != nil || (config.usesMenuApps && menuApps.contains { $0.id == id })
+    }
+
+    public func title(for id: String) -> String {
+        config.entry(for: id)?.title ?? menuApps.first { $0.id == id }?.name ?? AppEntry(id: id).displayTitle
+    }
+
+    /// Reads `/ocs/v2.php/core/navigation/apps?format=json`. The panel id comes from each entry's href,
+    /// which is what link routing sees; entries that do not point at `/apps/<id>/` on the server are skipped.
+    public func parseNavigation(_ data: Data) -> [(id: String, name: String)] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let ocs = root["ocs"] as? [String: Any], let entries = ocs["data"] as? [[String: Any]]
+        else { return [] }
+        var seen = Set<String>()
+        var result: [(id: String, name: String)] = []
+        for entry in entries {
+            guard let href = entry["href"] as? String,
+                let url = URL(string: href, relativeTo: config.server)?.absoluteURL,
+                let id = appID(of: url), seen.insert(id).inserted
+            else { continue }
+            result.append((id: id, name: (entry["name"] as? String) ?? id))
+        }
+        return result
+    }
+
     /// The URL a panel opens first: `<server>/apps/<id>/`.
-    /// Built from components: `URL.appending(path:)` doubles the trailing slash on macOS 15's Foundation.
-    public func appURL(_ id: String) -> URL {
+    /// The URL a panel opens first: `<server>/apps/<id>/`.
+    public func appURL(_ id: String) -> URL { serverURL("apps/\(id)/") }
+
+    /// A path under the server's base path. Built from components: `URL.appending(path:)` doubles the
+    /// trailing slash on macOS 15's Foundation.
+    public func serverURL(_ path: String, query: String? = nil) -> URL {
         let base = config.server.path.split(separator: "/").joined(separator: "/")
         var parts = URLComponents()
         parts.scheme = config.server.scheme
         parts.host = config.server.host
         parts.port = config.server.port
-        parts.path = "/" + (base.isEmpty ? "" : base + "/") + "apps/\(id)/"
+        parts.path = "/" + (base.isEmpty ? "" : base + "/") + path
+        parts.query = query
         return parts.url ?? config.server
     }
 
@@ -107,7 +141,7 @@ public struct Router: Sendable {
         guard kind != .other else { return .allow }
 
         if isServer(url) {
-            if let id = appID(of: url), id != currentApp, config.entry(for: id) != nil {
+            if let id = appID(of: url), id != currentApp, hasPanel(id) {
                 return .switchToApp(id: id, load: isAppRoot(url) ? nil : url)
             }
             return .allow

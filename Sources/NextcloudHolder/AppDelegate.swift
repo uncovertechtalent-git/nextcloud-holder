@@ -25,6 +25,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = HolderWindowController(config: config)
         self.controller = controller
         NSApp.mainMenu = MainMenu.build(config: config, target: controller)
+        controller.onMenuAppsChanged = { [weak controller] in
+            guard let controller else { return }
+            NSApp.mainMenu = MainMenu.build(config: config, target: controller)
+        }
         controller.showWindow(nil)
         controller.show(appID: config.resolvedStartApp)
         NSApp.activate(ignoringOtherApps: true)

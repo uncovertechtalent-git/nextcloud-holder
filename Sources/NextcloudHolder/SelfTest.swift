@@ -165,7 +165,8 @@ final class SelfTest {
         }
 
         report = [
-            "server": controller.config.server.absoluteString, "apps": ids, "planted": planted, "checks": checks,
+            "server": controller.config.server.absoluteString, "apps": ids,
+            "menuApps": controller.router.menuApps.map(\.id), "planted": planted, "checks": checks,
             "pass": allOK, "finished": ISO8601DateFormatter().string(from: Date()),
         ]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {

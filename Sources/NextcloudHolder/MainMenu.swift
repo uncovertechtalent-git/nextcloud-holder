@@ -4,6 +4,7 @@ import HolderCore
 @MainActor
 enum MainMenu {
     static func build(config: HolderConfig, target: HolderWindowController) -> NSMenu {
+        let router = target.router
         let main = NSMenu()
 
         let appMenu = NSMenu()
@@ -52,6 +53,12 @@ enum MainMenu {
         for (index, app) in config.apps.enumerated() {
             let key = index < 9 ? String(index + 1) : ""
             let entry = item(go, app.displayTitle, #selector(HolderWindowController.showAppFromMenu(_:)), key, target)
+            entry.representedObject = app.id
+        }
+        let extra = router.menuApps.filter { config.entry(for: $0.id) == nil }
+        if !extra.isEmpty { go.addItem(.separator()) }
+        for app in extra {
+            let entry = item(go, app.name, #selector(HolderWindowController.showAppFromMenu(_:)), "", target)
             entry.representedObject = app.id
         }
         add(go, title: "Go", to: main)

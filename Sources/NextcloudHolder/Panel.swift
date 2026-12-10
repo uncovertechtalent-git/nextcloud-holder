@@ -126,6 +126,7 @@ final class Panel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loadInFlight = false
         finishedLoads += 1
+        controller.loadMenuAppsIfNeeded(from: self)
         // A login can pass through the identity provider, so remember the login page until an app page loads.
         if isOnLoginPage {
             sawLoginPage = true

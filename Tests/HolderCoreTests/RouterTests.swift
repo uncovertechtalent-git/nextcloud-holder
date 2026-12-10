@@ -143,6 +143,50 @@ private func url(_ s: String) -> URL { URL(string: s)! }
             currentPageHost: nil) == .allow)
 }
 
+private let navigationJSON = Data(
+    #"""
+    {"ocs":{"meta":{"status":"ok"},"data":[
+      {"id":"files","name":"Files","href":"/apps/files/"},
+      {"id":"news","name":"News","href":"/apps/news/"},
+      {"id":"spreed","name":"Talk","href":"https://cloud.example.com/apps/spreed/"},
+      {"id":"circles","name":"Teams","href":"/apps/circles/teams"},
+      {"id":"ext","name":"External","href":"https://elsewhere.example.org/x"},
+      {"id":"news2","name":"Dup","href":"/index.php/apps/news/"}
+    ]}}
+    """#.utf8)
+
+@Test func navigationParsingTakesServerAppsOnce() {
+    let apps = router.parseNavigation(navigationJSON)
+    #expect(apps.map(\.id) == ["files", "news", "spreed", "circles"])
+    #expect(apps.first { $0.id == "news" }?.name == "News")
+    #expect(router.parseNavigation(Data("not json".utf8)).isEmpty)
+}
+
+@Test func menuAppsGetPanelsUnlessTurnedOff() {
+    var withMenu = router
+    withMenu.menuApps = withMenu.parseNavigation(navigationJSON)
+    #expect(withMenu.hasPanel("news"))
+    #expect(withMenu.title(for: "news") == "News")
+    #expect(
+        withMenu.decide(
+            url: url("https://cloud.example.com/apps/news/"), kind: .linkClick, currentApp: "mail",
+            currentPageHost: nil) == .switchToApp(id: "news", load: nil))
+    #expect(!router.hasPanel("news"))
+
+    var off = Router(
+        config: HolderConfig(server: url("https://cloud.example.com"), apps: [AppEntry(id: "files")], menuApps: false))
+    off.menuApps = off.parseNavigation(navigationJSON)
+    #expect(!off.hasPanel("news"))
+    #expect(off.hasPanel("files"))
+}
+
+@Test func serverURLKeepsBasePathAndQuery() {
+    let sub = Router(config: HolderConfig(server: url("https://example.com/nextcloud"), apps: [AppEntry(id: "mail")]))
+    #expect(
+        sub.serverURL("ocs/v2.php/core/navigation/apps", query: "format=json").absoluteString
+            == "https://example.com/nextcloud/ocs/v2.php/core/navigation/apps?format=json")
+}
+
 @Test func configValidation() throws {
     let good = try HolderConfig.decode(Data(#"{"server":"https://c.example.com","apps":[{"id":"files"}]}"#.utf8))
     #expect(good.resolvedStartApp == "files")
