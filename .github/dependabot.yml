@@ -1,0 +1,15 @@
+# Dependabot keeps the commit-SHA pins of GitHub Actions current, after a 7-day cooldown so a
+# release that is pulled or found compromised in its first week never reaches a pull request.
+# The app has no package dependencies (Swift standard library, AppKit and WebKit only).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
